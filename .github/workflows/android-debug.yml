@@ -36,8 +36,11 @@ jobs:
         with:
           packages: ''
 
-      - name: Install Android SDK platform
-        run: sdkmanager --install "platforms;android-37" "build-tools;37.0.0"
+      - name: Check Android SDK packages
+        run: sdkmanager --list | grep -E 'platforms[/;]android-36[[:space:]]|build-tools[/;]36.0.0[[:space:]]'
+
+      - name: Install Android SDK packages
+        run: sdkmanager --install "platforms;android-36" "build-tools;36.0.0"
 
       - name: Install dependencies
         run: npm ci
