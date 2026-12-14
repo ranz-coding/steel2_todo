@@ -66,6 +66,9 @@ const elements = {
   resetPasswordForm: document.querySelector('#reset-password-form'),
   resetPasswordPanel: document.querySelector('#reset-password-panel'),
   resetRequestForm: document.querySelector('#reset-request-form'),
+  refreshData: document.querySelector('#refresh-data'),
+  refreshLabel: document.querySelector('#refresh-label'),
+  refreshSpinner: document.querySelector('#refresh-spinner'),
   cancelReviseDueDate: document.querySelector('#cancel-revise-due-date'),
   reviseDueDateDialog: document.querySelector('#revise-due-date-dialog'),
   reviseDueDateForm: document.querySelector('#revise-due-date-form'),
@@ -630,11 +633,14 @@ function resetLogPagination() {
   logPageHasNext = false;
 }
 
-async function refreshState(loadingMessage = 'Memuat dashboard...') {
+async function refreshState(
+  loadingMessage = 'Memuat dashboard...',
+  successMessage = 'Dashboard berhasil dimuat.',
+) {
   clearNotice();
   await withLoading(loadState, loadingMessage);
   if (currentState?.user) {
-    toast('Dashboard berhasil dimuat.');
+    toast(successMessage);
   }
 }
 
@@ -860,6 +866,23 @@ function openDeleteUser(userId) {
 
 elements.dashboardTab.addEventListener('click', () => setView('dashboard'));
 elements.allTodosTab.addEventListener('click', () => setView('all-todos'));
+elements.refreshData.addEventListener('click', async () => {
+  elements.refreshData.disabled = true;
+  elements.refreshData.setAttribute('aria-busy', 'true');
+  elements.refreshLabel.textContent = 'Memuat...';
+  elements.refreshSpinner.classList.remove('hidden');
+
+  try {
+    await refreshState('Memuat data terbaru...', 'Data terbaru berhasil dimuat.');
+  } catch (error) {
+    showNotice(error.message, true);
+  } finally {
+    elements.refreshData.disabled = false;
+    elements.refreshData.removeAttribute('aria-busy');
+    elements.refreshLabel.textContent = 'Refresh';
+    elements.refreshSpinner.classList.add('hidden');
+  }
+});
 elements.shopsTab.addEventListener('click', () => setView('shops'));
 elements.logsTab.addEventListener('click', () => {
   setView('logs');

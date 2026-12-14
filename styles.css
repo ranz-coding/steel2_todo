@@ -339,6 +339,18 @@ textarea:focus {
   color: #147d69;
 }
 
+.refresh-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-left: auto;
+}
+
+.refresh-button .button-spinner {
+  border-color: #33435140;
+  border-top-color: #147d69;
+}
+
 .view-heading {
   margin-bottom: 18px;
 }
