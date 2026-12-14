@@ -1,5 +1,27 @@
 # Steel2 Todo
 
+## Build Android APK debug dengan Capacitor
+
+Android memakai adapter Supabase di WebView Capacitor; aplikasi Electron tetap memakai preload dan IPC yang sudah ada. Adapter Android hanya menerima `VITE_PROJECT_URL` dan `VITE_PUBLISHABLE_KEY`; jangan memasukkan service-role key atau secret ke file konfigurasi maupun APK. Operasi admin tetap melalui Edge Functions yang sudah ada di Supabase.
+
+### Build lokal
+
+1. Pastikan Node.js 22, Java 21, Android SDK, dan variabel `VITE_PROJECT_URL` serta `VITE_PUBLISHABLE_KEY` tersedia (di environment atau `.env` lokal).
+2. Jalankan `npm ci`.
+3. Generate aset web dan sinkronkan proyek Android:
+
+   ```sh
+   npm run android:sync
+   ```
+
+4. Jalankan `npm run android:debug`. APK debug dibuat di `android/app/build/outputs/apk/debug/app-debug.apk`.
+
+### GitHub Actions
+
+Workflow **Android debug APK** membangun APK pada push, pull request, atau permintaan manual dan mengunggahnya sebagai artifact `steel2-todo-debug-apk`. Tambahkan repository Actions Variables bernama `VITE_PROJECT_URL` dan `VITE_PUBLISHABLE_KEY` agar APK dapat terhubung ke project Supabase. Keduanya adalah konfigurasi publik aplikasi; jangan gunakan `service_role`, secret key, atau masukkan credential privileged ke Actions Variables/Secrets untuk build klien.
+
+Di Supabase Auth, tambahkan `steel2todo://auth/reset-password` ke daftar redirect URL yang diizinkan. Alur ini membuka kembali aplikasi Android dan mendukung tautan reset password; Electron tetap memakai protokol desktop yang sudah terdaftar.
+
 ## Menambahkan shop pada todo
 
 Jalankan `supabase\sql\add_shops.sql` melalui Supabase SQL Editor sebelum menggunakan fitur shop. Skrip ini membuat tabel `shops`, menambahkan relasi opsional `todos.shop_id`, dan mengatur akses baca untuk pengguna login serta akses tambah/edit untuk manager dan supervisor. Todo lama tetap tersimpan tanpa shop; todo baru harus memilih shop.

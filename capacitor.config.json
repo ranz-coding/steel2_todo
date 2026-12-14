@@ -1,0 +1,8 @@
+{
+  "appId": "com.ranzcoding.steel2todo",
+  "appName": "Steel2 Todo",
+  "webDir": "android-web",
+  "android": {
+    "allowMixedContent": false
+  }
+}

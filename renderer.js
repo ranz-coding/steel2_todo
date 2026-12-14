@@ -21,6 +21,7 @@ const elements = {
   cancelChangeOwnPassword: document.querySelector('#cancel-change-own-password'),
   addUserError: document.querySelector('#add-user-error'),
   changeOwnPasswordDialog: document.querySelector('#change-own-password-dialog'),
+  changeOwnPassword: document.querySelector('#change-own-password'),
   changeOwnPasswordError: document.querySelector('#change-own-password-error'),
   changeOwnPasswordForm: document.querySelector('#change-own-password-form'),
   clearTodoDates: document.querySelector('#clear-todo-dates'),
@@ -735,6 +736,20 @@ elements.changeOwnPasswordForm.addEventListener('submit', async (event) => {
   }
 });
 
+function showChangePasswordDialog() {
+  if (!currentState?.user || currentState.passwordRecovery) {
+    showNotice('Silakan login untuk mengganti password.', true);
+    return;
+  }
+  clearNotice();
+  clearDialogError(elements.changeOwnPasswordError);
+  elements.changeOwnPasswordForm.reset();
+  elements.changeOwnPasswordDialog.showModal();
+  elements.ownNewPassword.focus();
+}
+
+elements.changeOwnPassword.addEventListener('click', showChangePasswordDialog);
+
 elements.reviseDueDateDialog.addEventListener('close', () => {
   todoBeingRevised = null;
   elements.reviseDueDateForm.reset();
@@ -1305,17 +1320,7 @@ window.todoApp.onRecoveryStateChanged(async () => {
   }
 });
 
-window.todoApp.onChangePasswordRequested(() => {
-  if (!currentState?.user || currentState.passwordRecovery) {
-    showNotice('Silakan login untuk mengganti password.', true);
-    return;
-  }
-  clearNotice();
-  clearDialogError(elements.changeOwnPasswordError);
-  elements.changeOwnPasswordForm.reset();
-  elements.changeOwnPasswordDialog.showModal();
-  elements.ownNewPassword.focus();
-});
+window.todoApp.onChangePasswordRequested(showChangePasswordDialog);
 
 refreshState().catch((error) => {
   showNotice(error.message, true);

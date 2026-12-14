@@ -893,16 +893,27 @@ textarea:focus {
 
 @media (max-width: 760px) {
   body {
-    min-width: 360px;
+    min-width: 320px;
   }
 
   .shell {
-    width: calc(100% - 28px);
+    width: calc(100% - 24px);
     padding-top: 22px;
   }
 
+  .account {
+    width: 100%;
+    flex-direction: row;
+    flex-wrap: wrap;
+    justify-content: flex-start;
+  }
+
+  .account > div {
+    flex: 1 0 100%;
+    text-align: left;
+  }
+
   .topbar,
-  .account,
   .form-row,
   .todo-footer,
   .table-pagination {
