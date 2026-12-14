@@ -7,13 +7,21 @@
   "type": "commonjs",
   "main": "index.js",
   "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1",
-    "start": "electron ."
+    "test": "node --test",
+    "start": "electron .",
+    "build:android": "node scripts/build-android.cjs",
+    "android:sync": "npm run build:android && cap sync android",
+    "android:debug": "npm run android:sync && cd android && ./gradlew assembleDebug"
   },
   "devDependencies": {
-    "electron": "^45.6.1"
+    "@capacitor/cli": "^9.2.0",
+    "electron": "^45.6.1",
+    "esbuild": "^0.28.2"
   },
   "dependencies": {
+    "@capacitor/android": "^9.2.0",
+    "@capacitor/app": "^9.0.2",
+    "@capacitor/core": "^9.2.0",
     "@supabase/supabase-js": "^2.120.0"
   }
 }

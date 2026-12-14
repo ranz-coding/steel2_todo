@@ -1,6 +1,7 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
+import { corsHeaders, handleCorsPreflight } from "../_shared/cors.mjs";
 
-const jsonHeaders = { "Content-Type": "application/json" };
+const jsonHeaders = { ...corsHeaders, "Content-Type": "application/json" };
 const userIdPattern =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
@@ -9,6 +10,11 @@ function respond(status: number, body: Record<string, unknown>) {
 }
 
 Deno.serve(async (request: Request) => {
+  const preflight = handleCorsPreflight(request);
+  if (preflight) {
+    return preflight;
+  }
+
   if (request.method !== "POST") {
     return respond(405, { error: "Metode request tidak didukung." });
   }

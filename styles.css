@@ -339,6 +339,18 @@ textarea:focus {
   color: #147d69;
 }
 
+.refresh-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-left: auto;
+}
+
+.refresh-button .button-spinner {
+  border-color: #33435140;
+  border-top-color: #147d69;
+}
+
 .view-heading {
   margin-bottom: 18px;
 }
@@ -893,16 +905,27 @@ textarea:focus {
 
 @media (max-width: 760px) {
   body {
-    min-width: 360px;
+    min-width: 320px;
   }
 
   .shell {
-    width: calc(100% - 28px);
+    width: calc(100% - 24px);
     padding-top: 22px;
   }
 
+  .account {
+    width: 100%;
+    flex-direction: row;
+    flex-wrap: wrap;
+    justify-content: flex-start;
+  }
+
+  .account > div {
+    flex: 1 0 100%;
+    text-align: left;
+  }
+
   .topbar,
-  .account,
   .form-row,
   .todo-footer,
   .table-pagination {
