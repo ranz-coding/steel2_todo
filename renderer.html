@@ -1,0 +1,470 @@
+<!doctype html>
+<html lang="id">
+  <head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'none';"
+    >
+    <title>Steel2 Todo</title>
+    <link rel="stylesheet" href="./styles.css">
+    <script src="./components/toast.js" defer></script>
+    <script src="./components/loading.js" defer></script>
+    <script src="./components/dashboard.js" defer></script>
+    <script src="./components/todo-list.js" defer></script>
+    <script src="./renderer.js" defer></script>
+  </head>
+  <body>
+    <main class="shell">
+      <header class="topbar">
+        <div>
+          <p class="eyebrow">STEEL2 TODO</p>
+          <h1>Daftar pekerjaan</h1>
+        </div>
+        <div id="account" class="account hidden">
+          <div>
+            <strong id="account-name"></strong>
+            <span id="account-role"></span>
+          </div>
+          <button id="sign-out" class="button button-quiet" type="button">Keluar</button>
+        </div>
+      </header>
+
+      <button id="exit-fullscreen" class="button button-primary fullscreen-exit hidden" type="button">
+        Keluar fullscreen
+      </button>
+      <div id="notice" class="notice hidden" role="status"></div>
+      <div id="toast-region" class="toast-region" aria-live="polite" aria-atomic="true"></div>
+      <div id="loading-overlay" class="loading-overlay hidden" aria-live="assertive" aria-busy="true">
+        <div class="loading-card">
+          <span class="loading-spinner" aria-hidden="true"></span>
+          <span id="loading-message">Memuat...</span>
+        </div>
+      </div>
+
+      <section id="login-panel" class="panel login-panel">
+        <h2>Masuk</h2>
+        <p class="muted">Gunakan akun yang terdaftar di Supabase.</p>
+        <form id="login-form" class="form-stack">
+          <label>
+            NIK
+            <input id="login-nik" type="text" autocomplete="username" autocapitalize="characters" required>
+          </label>
+          <div class="password-field">
+            <label for="login-password">Password</label>
+            <span class="password-input-wrapper">
+              <input id="login-password" type="password" autocomplete="current-password" required>
+              <button
+                id="toggle-login-password"
+                class="password-toggle"
+                type="button"
+                aria-label="Tampilkan password"
+                aria-pressed="false"
+                title="Tampilkan password"
+              >
+                <svg class="password-eye-visible" viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"></path>
+                  <circle cx="12" cy="12" r="3"></circle>
+                </svg>
+                <svg class="password-eye-hidden hidden" viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="m3 3 18 18"></path>
+                  <path d="M10.6 10.6a2 2 0 0 0 2.8 2.8"></path>
+                  <path d="M9.9 5.2A10.7 10.7 0 0 1 12 5c6.5 0 10 7 10 7a15.7 15.7 0 0 1-3.1 3.8"></path>
+                  <path d="M6.2 6.2C3.5 8 2 12 2 12s3.5 7 10 7a10.7 10.7 0 0 0 4.1-.8"></path>
+                </svg>
+              </button>
+            </span>
+          </div>
+          <button class="button button-primary" type="submit">Masuk</button>
+        </form>
+        <button id="show-reset-request" class="text-button" type="button">Lupa password?</button>
+        <form id="reset-request-form" class="form-stack hidden">
+          <p class="muted">Kami akan mengirim tautan reset ke email akun Anda.</p>
+          <label>
+            Email akun
+            <input id="reset-email" type="email" autocomplete="email" required>
+          </label>
+          <div class="actions">
+            <button id="cancel-reset-request" class="button button-quiet" type="button">Kembali</button>
+            <button class="button button-primary" type="submit">Kirim tautan reset</button>
+          </div>
+        </form>
+      </section>
+
+      <section id="reset-password-panel" class="panel login-panel hidden">
+        <h2>Buat password baru</h2>
+        <p class="muted">Tautan reset valid. Masukkan password baru Anda.</p>
+        <form id="reset-password-form" class="form-stack">
+          <label>
+            Password baru
+            <input id="new-password" type="password" autocomplete="new-password" minlength="8" required>
+          </label>
+          <label>
+            Ulangi password baru
+            <input id="confirm-password" type="password" autocomplete="new-password" minlength="8" required>
+          </label>
+          <button class="button button-primary" type="submit">Simpan password baru</button>
+        </form>
+      </section>
+
+      <dialog id="revise-due-date-dialog" class="revision-dialog">
+        <form id="revise-due-date-form" class="form-stack">
+          <div>
+            <h2>Revisi due date</h2>
+            <p class="muted">Kosongkan tanggal untuk kembali ke original due date.</p>
+          </div>
+          <label>
+            Recovery date
+            <input id="revise-due-date-input" type="date">
+          </label>
+          <label>
+            Alasan revisi
+            <textarea id="revise-due-date-reason" rows="3" maxlength="1000" required></textarea>
+          </label>
+          <div class="actions">
+            <button id="cancel-revise-due-date" class="button button-quiet" type="button">Batal</button>
+            <button class="button button-primary" type="submit">Simpan revisi</button>
+          </div>
+        </form>
+      </dialog>
+
+      <dialog id="change-own-password-dialog" class="user-dialog">
+        <form id="change-own-password-form" class="form-stack">
+          <div>
+            <h2>Ganti password</h2>
+            <p class="muted">Password baru harus terdiri dari 8 sampai 72 karakter.</p>
+          </div>
+          <p id="change-own-password-error" class="notice notice-error hidden" role="alert"></p>
+          <label>
+            Password baru
+            <input id="own-new-password" type="password" minlength="8" maxlength="72" autocomplete="new-password" required>
+          </label>
+          <label>
+            Ulangi password baru
+            <input id="own-confirm-password" type="password" minlength="8" maxlength="72" autocomplete="new-password" required>
+          </label>
+          <div class="actions">
+            <button id="cancel-change-own-password" class="button button-quiet" type="button">Batal</button>
+            <button class="button button-primary" type="submit">Simpan password</button>
+          </div>
+        </form>
+      </dialog>
+
+      <section id="app-panel" class="hidden">
+        <nav class="app-nav" aria-label="Navigasi utama">
+          <button id="dashboard-tab" class="nav-button active" type="button" aria-current="page">
+            Dashboard
+          </button>
+          <button id="all-todos-tab" class="nav-button" type="button">
+            Semua todo
+          </button>
+          <button id="shops-tab" class="nav-button hidden" type="button">
+            Shop
+          </button>
+          <button id="logs-tab" class="nav-button" type="button">
+            Log
+          </button>
+          <button id="add-user-tab" class="nav-button hidden" type="button">
+            User
+          </button>
+        </nav>
+
+        <dialog id="shop-dialog" class="user-dialog">
+          <form id="shop-form" class="form-stack">
+            <div>
+              <h2 id="shop-dialog-title">Tambah shop</h2>
+              <p class="muted">Nama shop dapat dipakai untuk mengelompokkan todo.</p>
+            </div>
+            <p id="shop-error" class="notice notice-error hidden" role="alert"></p>
+            <label>
+              Nama shop
+              <input id="shop-name" type="text" maxlength="120" required>
+            </label>
+            <div class="actions">
+              <button id="cancel-shop" class="button button-quiet" type="button">Batal</button>
+              <button id="save-shop" class="button button-primary" type="submit">
+                <span id="shop-save-spinner" class="button-spinner hidden" aria-hidden="true"></span>
+                <span id="shop-save-label">Simpan shop</span>
+              </button>
+            </div>
+          </form>
+        </dialog>
+
+        <section id="dashboard-view">
+          <div class="view-heading">
+            <h2>Ringkasan pekerjaan</h2>
+            <p class="muted">Statistik todo yang dapat Anda akses.</p>
+          </div>
+          <div id="stats-grid" class="stats-grid"></div>
+
+          <div class="charts-grid">
+            <section class="panel chart-panel">
+              <div class="chart-heading">
+                <div>
+                  <h3>Distribusi status</h3>
+                  <p class="muted">Komposisi semua todo yang dapat diakses.</p>
+                </div>
+              </div>
+              <div class="status-chart-layout">
+                <div id="status-donut" class="status-donut">
+                  <div class="donut-center">
+                    <strong id="status-total">0</strong>
+                    <span>todo</span>
+                  </div>
+                </div>
+                <div id="status-legend" class="chart-legend"></div>
+              </div>
+            </section>
+
+            <section class="panel chart-panel">
+              <div class="chart-heading">
+                <div>
+                  <h3>Ringkasan tenggat</h3>
+                  <p class="muted">Status berdasarkan due date efektif.</p>
+                </div>
+              </div>
+              <div id="deadline-chart" class="deadline-chart"></div>
+            </section>
+
+            <section class="panel chart-panel staff-work-panel">
+              <div class="chart-heading">
+                <div>
+                  <h3>Pekerjaan per staff</h3>
+                  <p class="muted">Jumlah pekerjaan tiap staff berdasarkan statusnya.</p>
+                </div>
+              </div>
+              <div id="staff-work-chart" class="staff-work-chart"></div>
+            </section>
+          </div>
+
+          <section class="list-section">
+            <div class="section-heading">
+              <div>
+                <h2>Todo terbaru</h2>
+                <p class="muted">Lima pekerjaan terbaru yang dapat Anda akses.</p>
+              </div>
+              <button id="view-all-from-dashboard" class="button button-quiet" type="button">
+                Lihat semua
+              </button>
+            </div>
+            <div id="recent-todo-list" class="todo-list"></div>
+          </section>
+        </section>
+
+        <section id="all-todos-view" class="hidden">
+          <div class="section-heading">
+            <div>
+              <h2>Semua todo</h2>
+              <p id="todo-count" class="muted"></p>
+            </div>
+            <button id="toggle-create-todo" class="button button-primary" type="button">
+              Buat todo
+            </button>
+          </div>
+          <section id="create-todo-panel" class="panel create-panel hidden">
+            <div class="section-heading">
+              <div>
+                <h3>Buat todo baru</h3>
+                <p class="muted">Staff membuat todo untuk dirinya sendiri.</p>
+              </div>
+            </div>
+            <form id="todo-form" class="todo-form">
+              <label>
+                Judul
+                <input id="todo-title" type="text" maxlength="200" required>
+              </label>
+              <label>
+                Deskripsi
+                <textarea id="todo-description" rows="2"></textarea>
+              </label>
+              <label>
+                Shop
+                <select id="todo-shop" required></select>
+              </label>
+              <p id="todo-shop-note" class="muted hidden"></p>
+              <div class="form-row">
+                <label>
+                  Original due date
+                  <input id="todo-due-date" type="date" required>
+                </label>
+                <label id="assignee-field" class="hidden">
+                  Assign ke staff
+                  <select id="todo-assignee" required></select>
+                </label>
+              </div>
+              <button class="button button-primary" type="submit">Simpan todo</button>
+            </form>
+          </section>
+          <section id="todo-filter-panel" class="panel filter-panel">
+            <label>
+              Status
+              <select id="todo-status-filter">
+                <option value="last-year">Dibuat 1 tahun terakhir (semua status)</option>
+                <option value="open">Semua Open</option>
+                <option value="open-delay">Semua Open Delay</option>
+                <option value="close">Close</option>
+              </select>
+            </label>
+            <label id="assignee-filter-field">
+              Filter penanggung jawab
+              <select id="assignee-filter"></select>
+            </label>
+            <label>
+              Shop
+              <select id="shop-filter"></select>
+            </label>
+            <div class="date-range-filter">
+              <label>
+                Due date dari
+                <input id="todo-date-from" type="date">
+              </label>
+              <label>
+                sampai
+                <input id="todo-date-to" type="date">
+              </label>
+              <button id="clear-todo-dates" class="button button-quiet" type="button">
+                Reset tanggal
+              </button>
+              <p class="date-filter-hint muted">
+                Berdasarkan recovery date, atau original due date jika belum direvisi.
+              </p>
+            </div>
+            <p id="staff-filter-note" class="muted hidden">
+              Daftar hanya menampilkan todo yang ditugaskan kepada Anda.
+            </p>
+          </section>
+          <div id="all-todo-list" class="table-container"></div>
+          <div class="table-pagination">
+            <p id="todo-page-info" class="muted"></p>
+            <div class="actions">
+              <button id="todo-previous-page" class="button button-quiet" type="button">Sebelumnya</button>
+              <button id="todo-next-page" class="button button-quiet" type="button">Berikutnya</button>
+            </div>
+          </div>
+        </section>
+
+        <section id="logs-view" class="hidden">
+          <div class="view-heading">
+            <h2>Log revisi due date</h2>
+            <p class="muted">Manager dan supervisor melihat semua log; PIC hanya log todo yang ditugaskan kepadanya.</p>
+          </div>
+          <div id="logs-table" class="table-container"></div>
+          <div class="table-pagination">
+            <p id="logs-page-info" class="muted"></p>
+            <div class="actions">
+              <button id="logs-previous-page" class="button button-quiet" type="button">Sebelumnya</button>
+              <button id="logs-next-page" class="button button-quiet" type="button">Berikutnya</button>
+            </div>
+          </div>
+        </section>
+
+        <section id="shops-view" class="hidden">
+          <div class="section-heading">
+            <div>
+              <h2>Shop</h2>
+              <p class="muted">Kelola shop untuk pengelompokan todo.</p>
+            </div>
+            <button id="show-add-shop" class="button button-primary" type="button">
+              Tambah shop
+            </button>
+          </div>
+          <div id="shops-table" class="table-container"></div>
+        </section>
+
+        <section id="add-user-view" class="hidden">
+          <div class="view-heading">
+            <div class="section-heading">
+              <div>
+                <h2>User</h2>
+                <p class="muted">Kelola akun pengguna.</p>
+              </div>
+              <button id="show-add-user-dialog" class="button button-primary" type="button">
+                Tambah user
+              </button>
+            </div>
+          </div>
+          <div id="users-table" class="table-container"></div>
+          <dialog id="add-user-dialog" class="user-dialog">
+            <form id="add-user-form" class="form-stack">
+              <div>
+                <h2>Tambah user</h2>
+                <p class="muted">Buat akun baru dengan NIK sebagai username login.</p>
+              </div>
+              <p id="add-user-error" class="notice notice-error hidden" role="alert"></p>
+              <label>
+                Nama lengkap
+                <input id="new-user-name" type="text" maxlength="160" autocomplete="name" required>
+              </label>
+              <label>
+                NIK
+                <input id="new-user-nik" type="text" minlength="8" maxlength="64" autocapitalize="characters" required>
+              </label>
+              <label>
+                Email untuk pemulihan password
+                <input id="new-user-email" type="email" autocomplete="email" required>
+              </label>
+              <label>
+                Password awal (otomatis dari NIK huruf kapital)
+                <input id="new-user-password" type="password" autocomplete="new-password" readonly>
+              </label>
+              <label>
+                Role
+                <select id="new-user-role" required></select>
+              </label>
+              <p class="muted">
+                Akun langsung aktif. Sampaikan password awal kepada user melalui jalur yang aman.
+              </p>
+              <div class="actions">
+                <button id="cancel-add-user" class="button button-quiet" type="button">Batal</button>
+                <button class="button button-primary" type="submit">Buat user</button>
+              </div>
+            </form>
+          </dialog>
+          <dialog id="edit-user-dialog" class="user-dialog">
+            <form id="edit-user-form" class="form-stack">
+              <div>
+                <h2>Edit user</h2>
+                <p class="muted">Perbarui informasi akun pengguna.</p>
+              </div>
+              <p id="edit-user-error" class="notice notice-error hidden" role="alert"></p>
+              <label>
+                Nama lengkap
+                <input id="edit-user-name" type="text" maxlength="160" autocomplete="name" required>
+              </label>
+              <label>
+                NIK
+                <input id="edit-user-nik" type="text" minlength="8" maxlength="64" autocapitalize="characters" required>
+              </label>
+              <label>
+                Email untuk pemulihan password
+                <input id="edit-user-email" type="email" autocomplete="email" required>
+              </label>
+              <label>
+                Role
+                <select id="edit-user-role" required></select>
+              </label>
+              <div class="actions">
+                <button id="cancel-edit-user" class="button button-quiet" type="button">Batal</button>
+                <button class="button button-primary" type="submit">Simpan perubahan</button>
+              </div>
+            </form>
+          </dialog>
+          <dialog id="delete-user-dialog" class="user-dialog">
+            <div class="form-stack">
+              <div>
+                <h2>Hapus user</h2>
+                <p id="delete-user-message" class="muted"></p>
+                <p id="delete-user-error" class="notice notice-error hidden" role="alert"></p>
+              </div>
+              <div class="actions">
+                <button id="cancel-delete-user" class="button button-quiet" type="button">Batal</button>
+                <button id="confirm-delete-user" class="button button-primary" type="button">Hapus user</button>
+              </div>
+            </div>
+          </dialog>
+        </section>
+      </section>
+    </main>
+  </body>
+</html>

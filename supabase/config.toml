@@ -1,0 +1,2 @@
+[functions.sign-in-with-nik]
+verify_jwt = false
