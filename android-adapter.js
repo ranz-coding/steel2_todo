@@ -103,10 +103,30 @@ function normalizeShopName(input) {
   return name;
 }
 
+function safeNetworkDiagnosticText(value) {
+  return String(value || '')
+    .replace(/\bBearer\s+[^\s,;]+/gi, 'Bearer [redacted]')
+    .replace(/\bsb_(?:publishable|secret)_[A-Za-z0-9_-]+/gi, '[redacted]')
+    .replace(/\beyJ[A-Za-z0-9_-]*\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\b/g, '[redacted]')
+    .slice(0, 200);
+}
+
 async function invokeFunction(name, body) {
   const { data, error } = await supabase.functions.invoke(name, { body });
   if (!error) {
     return data;
+  }
+
+  if (error.name === 'FunctionsFetchError') {
+    const cause = error.context;
+    const nestedCause = cause?.cause;
+    console.error('Supabase Edge Function network request failed', {
+      functionName: name,
+      causeName: safeNetworkDiagnosticText(cause?.name) || 'unknown',
+      causeMessage: safeNetworkDiagnosticText(cause?.message),
+      nestedCauseName: safeNetworkDiagnosticText(nestedCause?.name),
+      nestedCauseMessage: safeNetworkDiagnosticText(nestedCause?.message),
+    });
   }
 
   let response;
